@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Absensi QR Code Sekolah</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Pustaka Scanner QR Code -->
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <!-- Pustaka Generator QR Code -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Pustaka Alert Pop-up Modern -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <h1>Sistem Absensi Digital</h1>
+      <div id="live-clock" class="clock">00:00:00 WIB</div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab('scanner')">Pemindai QR</button>
+      <button class="tab-btn" onclick="switchTab('generator')">Buat Kartu QR</button>
+      <button class="tab-btn" onclick="switchTab('rekap')">Dashboard & Rekap</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: PEMINDAI QR -->
+    <section id="tab-scanner" class="tab-content active">
+      <div class="card">
+        <div class="settings-bar">
+          <div>
+            <label for="jam-masuk">Batas Jam Masuk:</label>
+            <input type="time" id="jam-masuk" value="07:00" onchange="saveSettings()">
+          </div>
+          <div>
+            <label for="jam-pulang">Mulai Absen Pulang:</label>
+            <input type="time" id="jam-pulang" value="14:00" onchange="saveSettings()">
+          </div>
+          <div class="mode-badge" id="status-mode-badge">Mode: Absen Masuk</div>
+        </div>
+
+        <div class="scanner-wrapper">
+          <div id="reader"></div>
+          <p class="hint">Arahkan QR Code kartu siswa atau guru ke depan kamera.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GENERATOR QR & KARTU -->
+    <section id="tab-generator" class="tab-content">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Buat QR Code Anggota</h2>
+          <form id="qr-form" onsubmit="generateQRCard(event)">
+            <div class="form-group">
+              <label for="input-id">NISN / NIP</label>
+              <input type="text" id="input-id" placeholder="Contoh: 0081234567" required>
+            </div>
+            <div class="form-group">
+              <label for="input-nama">Nama Lengkap</label>
+              <input type="text" id="input-nama" placeholder="Contoh: Budi Santoso" required>
+            </div>
+            <div class="form-group">
+              <label for="input-peran">Peran</label>
+              <select id="input-peran" required>
+                <option value="Siswa">Siswa</option>
+                <option value="Guru">Guru</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="input-kelas">Kelas / Jabatan</label>
+              <input type="text" id="input-kelas" placeholder="Contoh: XII TKJ 1 atau Guru Produktif" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Buat Kartu QR</button>
+          </form>
+        </div>
+
+        <div class="card center-content">
+          <h2>Pratinjau Kartu</h2>
+          <div id="id-card-preview" class="id-card">
+            <div class="id-card-header">KARTU ABSENSI DIGITAL</div>
+            <div id="qrcode-container"></div>
+            <div class="id-card-body">
+              <h3 id="card-nama">Nama Anggota</h3>
+              <p id="card-id">ID: -</p>
+              <span id="card-role" class="badge">Peran - Kelas</span>
+            </div>
+          </div>
+          <div class="card-actions" id="card-actions" style="display: none;">
+            <button onclick="downloadQR()" class="btn btn-success">Unduh Gambar QR</button>
+            <button onclick="window.print()" class="btn btn-secondary">Cetak Kartu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DASHBOARD & REKAP -->
+    <section id="tab-rekap" class="tab-content">
+      <div class="card">
+        <div class="rekap-header">
+          <h2>Riwayat Kehadiran</h2>
+          <div class="rekap-actions">
+            <button onclick="fetchAttendanceData()" class="btn btn-secondary">Muat Ulang Data</button>
+            <button onclick="exportToCSV()" class="btn btn-success">Ekspor CSV / Excel</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input type="date" id="filter-tanggal" onchange="applyFilters()">
+          <select id="filter-peran" onchange="applyFilters()">
+            <option value="">Semua Peran</option>
+            <option value="Siswa">Siswa</option>
+            <option value="Guru">Guru</option>
+          </select>
+          <input type="text" id="filter-kelas" placeholder="Cari Kelas / Jabatan / Nama..." onkeyup="applyFilters()">
+          <button onclick="resetFilters()" class="btn btn-outline">Reset Filter</button>
+        </div>
+
+        <div class="table-responsive">
+          <table id="rekap-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Waktu</th>
+                <th>NISN / NIP</th>
+                <th>Nama</th>
+                <th>Peran</th>
+                <th>Kelas / Jabatan</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="rekap-tbody">
+              <tr><td colspan="7" class="text-center">Memuat data dari Google Sheets...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
