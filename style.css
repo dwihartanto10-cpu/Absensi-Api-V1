@@ -358,7 +358,60 @@ th {
   .id-card {
     box-shadow: none;
     width: 100%;
+ /* Perbaikan Tata Letak Grid Kartu */
+.cards-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
+  gap: 1.25rem !important;
+  margin-top: 1rem;
+  width: 100%;
+}
+
+.id-card {
+  width: 100% !important;
+  max-width: 250px;
+  margin: 0 auto !important;
+  border: 2px solid var(--primary);
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: center;
+  background: white;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+/* Memaksa QR Code ke Tengah */
+.qr-box {
+  padding: 1.2rem !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  background: #ffffff;
+}
+
+.qr-box img,
+.qr-box canvas {
+  margin: 0 auto !important;
+  display: block !important;
+}
+
+/* Pengaturan Cetak Kertas (3 Kolom Rapi) */
+@media print {
+  body * { visibility: hidden; }
+  #cards-grid, #cards-grid * { visibility: visible; }
+  #cards-grid {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 12px !important;
+  }
+  .id-card {
+    max-width: 100% !important;
+    box-shadow: none !important;
   }
 }
-  }
 }
