@@ -314,5 +314,51 @@ th {
     left: 0;
     top: 0;
     box-shadow: none;
+ /* Grid Banyak Kartu & Mode Cetak Massal */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.25rem;
+  justify-items: center;
+  margin-top: 1rem;
+}
+
+.id-card {
+  width: 240px;
+  border: 2px solid var(--primary);
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: center;
+  background: white;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.qr-box {
+  padding: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 165px;
+}
+
+@media print {
+  body * { visibility: hidden; }
+  #cards-grid, #cards-grid * { visibility: visible; }
+  #cards-grid {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .id-card {
+    box-shadow: none;
+    width: 100%;
+  }
+}
   }
 }
