@@ -190,6 +190,36 @@ function determineAttendanceStatus() {
 }
 
 // 5. GENERATOR QR CODE & KARTU
+// 5. GENERATOR QR CODE & KARTU (SATUAN & MASSAL EXCEL)
+function createCardElement(id, nama, peran, kelas) {
+  const card = document.createElement('div');
+  card.className = 'id-card';
+
+  const qrPayload = JSON.stringify({ id: String(id), nama, peran, kelas });
+
+  card.innerHTML = `
+    <div class="id-card-header">KARTU ABSENSI DIGITAL</div>
+    <div class="qr-box"></div>
+    <div class="id-card-body">
+      <h3>${nama}</h3>
+      <p>ID: ${id}</p>
+      <span class="badge">${peran} - ${kelas}</span>
+    </div>
+  `;
+
+  const qrBox = card.querySelector('.qr-box');
+  new QRCode(qrBox, {
+    text: qrPayload,
+    width: 140,
+    height: 140,
+    colorDark: "#000000",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  return card;
+}
+
 function generateQRCard(e) {
   e.preventDefault();
   const id = document.getElementById('input-id').value.trim();
@@ -197,38 +227,88 @@ function generateQRCard(e) {
   const peran = document.getElementById('input-peran').value;
   const kelas = document.getElementById('input-kelas').value.trim();
 
-  // Data yang disematkan ke dalam QR Code
-  const qrPayload = JSON.stringify({ id, nama, peran, kelas });
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '';
+  grid.appendChild(createCardElement(id, nama, peran, kelas));
 
-  const qrContainer = document.getElementById('qrcode-container');
-  qrContainer.innerHTML = '';
-
-  new QRCode(qrContainer, {
-    text: qrPayload,
-    width: 160,
-    height: 160,
-    colorDark: "#000000",
-    colorLight: "#ffffff",
-    correctLevel: QRCode.CorrectLevel.M
-  });
-
-  document.getElementById('card-nama').textContent = nama;
-  document.getElementById('card-id').textContent = `ID: ${id}`;
-  document.getElementById('card-role').textContent = `${peran} - ${kelas}`;
-  document.getElementById('card-actions').style.display = 'flex';
+  document.getElementById('single-card-actions').style.display = 'flex';
+  document.getElementById('bulk-actions').style.display = 'none';
 }
 
-function downloadQR() {
-  const canvas = document.querySelector('#qrcode-container canvas');
+function downloadSingleQR() {
+  const canvas = document.querySelector('#cards-grid canvas');
   if (!canvas) return;
   
-  const nama = document.getElementById('card-nama').textContent.replace(/\s+/g, '_');
+  const nama = document.querySelector('#cards-grid h3').textContent.replace(/\s+/g, '_');
   const link = document.createElement('a');
   link.download = `QR_${nama}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
 }
 
+// Unduh Template Excel Siap Pakai
+function downloadExcelTemplate() {
+  const sampleData = [
+    { ID: '0081234567', Nama: 'Ahmad Fauzi', Peran: 'Siswa', Kelas: 'XII TKJ 1' },
+    { ID: '0087654321', Nama: 'Siti Aminah', Peran: 'Siswa', Kelas: 'XII TKJ 1' },
+    { ID: '198504122010011001', Nama: 'Dwi Aji Hartanto', Peran: 'Guru', Kelas: 'Guru Produktif' }
+  ];
+
+  const worksheet = XLSX.utils.json_to_sheet(sampleData);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Data_Anggota');
+  XLSX.writeFile(workbook, 'Template_Data_QR_Absensi.xlsx');
+}
+
+// Baca File Excel yang Diunggah
+function handleExcelUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(firstSheet);
+
+      if (rows.length === 0) {
+        Swal.fire('Kosong', 'File Excel tidak memiliki baris data.', 'warning');
+        return;
+      }
+
+      const grid = document.getElementById('cards-grid');
+      grid.innerHTML = '';
+      let validCount = 0;
+
+      rows.forEach(row => {
+        // Mendukung variasi penulisan nama kolom (huruf besar/kecil)
+        const id = row.ID || row.id || row.NISN || row.NIP;
+        const nama = row.Nama || row.nama || row['Nama Lengkap'];
+        const peran = row.Peran || row.peran || 'Siswa';
+        const kelas = row.Kelas || row.kelas || row.Jabatan || '-';
+
+        if (id && nama) {
+          grid.appendChild(createCardElement(id, nama, peran, kelas));
+          validCount++;
+        }
+      });
+
+      if (validCount > 0) {
+        document.getElementById('single-card-actions').style.display = 'none';
+        document.getElementById('bulk-actions').style.display = 'block';
+        document.getElementById('total-cards-count').textContent = validCount;
+        Swal.fire('Berhasil', `${validCount} kartu QR berhasil dibuat dari file Excel.`, 'success');
+      } else {
+        Swal.fire('Format Salah', 'Pastikan file Excel memiliki kolom ID dan Nama.', 'error');
+      }
+    } catch (err) {
+      Swal.fire('Gagal Membaca File', 'Pastikan file berformat .xlsx, .xls, atau .csv yang valid.', 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
 // 6. DASHBOARD REKAP & EKSPOR CSV
 async function fetchAttendanceData() {
   const tbody = document.getElementById('rekap-tbody');
